@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Harsh Vardhan — 3D Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:#0a0a0f;color:#fff;font-family:'Rajdhani',sans-serif;overflow-x:hidden}
+#canvas-container{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0}
+canvas{display:block}
+#scroll-container{position:relative;z-index:1;pointer-events:none}
+.section{height:100vh;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.section-content{pointer-events:all;max-width:700px;text-align:center;padding:2rem;background:rgba(0,0,0,0.45);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.1);border-radius:20px;transform:translateY(30px);opacity:0;transition:all 0.8s cubic-bezier(.25,.8,.25,1)}
+.section-content.visible{transform:translateY(0);opacity:1}
+h1.hero-name{font-family:'Orbitron',monospace;font-size:clamp(2.5rem,6vw,5rem);font-weight:900;background:linear-gradient(135deg,#00f5d4,#7b2ff7,#f72585);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:2px;line-height:1.1}
+h2.section-title{font-family:'Orbitron',monospace;font-size:clamp(1.4rem,3vw,2.2rem);font-weight:700;margin-bottom:1rem;color:#00f5d4;letter-spacing:3px}
+.hero-subtitle{font-size:1.3rem;color:#aaa;margin:1rem 0;letter-spacing:2px}
+.scroll-hint{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;align-items:center;gap:8px;animation:bounce 2s infinite}
+.scroll-hint span{font-size:.85rem;letter-spacing:3px;color:#555;text-transform:uppercase}
+.scroll-arrow{width:2px;height:40px;background:linear-gradient(to bottom,#00f5d4,transparent);margin:0 auto}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-10px)}}
+
+/* Education Cards */
+.edu-cards{display:grid;gap:1rem;margin-top:1rem}
+.edu-card{background:rgba(0,245,212,.08);border:1px solid rgba(0,245,212,.2);border-radius:12px;padding:1rem 1.5rem;text-align:left;transition:all .3s}
+.edu-card:hover{border-color:#00f5d4;background:rgba(0,245,212,.15);transform:translateX(5px)}
+.edu-card h3{font-family:'Orbitron',monospace;font-size:1rem;color:#00f5d4;margin-bottom:.3rem}
+.edu-card p{color:#bbb;font-size:.9rem}
+.edu-card .score{color:#7b2ff7;font-weight:600;font-size:1rem;float:right}
+
+/* Skills Grid */
+.skills-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.8rem;margin-top:1rem}
+.skill-badge{background:rgba(123,47,247,.15);border:1px solid rgba(123,47,247,.3);border-radius:10px;padding:.7rem;text-align:center;transition:all .3s;cursor:default}
+.skill-badge:hover{background:rgba(123,47,247,.35);border-color:#7b2ff7;transform:translateY(-4px) scale(1.05)}
+.skill-badge .skill-name{font-size:.9rem;font-weight:600;color:#e0d0ff}
+.skill-badge .skill-cat{font-size:.7rem;color:#7b2ff7;text-transform:uppercase;letter-spacing:1px;margin-top:.2rem}
+.skill-bar{height:3px;background:rgba(255,255,255,.1);border-radius:3px;margin-top:.5rem;overflow:hidden}
+.skill-bar-fill{height:100%;background:linear-gradient(90deg,#7b2ff7,#f72585);border-radius:3px;transition:width 1s ease}
+
+/* Projects */
+.projects-list{display:grid;gap:.9rem;margin-top:1rem}
+.project-card{background:rgba(247,37,133,.08);border:1px solid rgba(247,37,133,.2);border-radius:12px;padding:1rem 1.4rem;text-align:left;transition:all .3s;cursor:pointer}
+.project-card:hover{border-color:#f72585;background:rgba(247,37,133,.18);transform:translateX(5px)}
+.project-card h3{font-family:'Orbitron',monospace;font-size:.95rem;color:#f72585;margin-bottom:.3rem}
+.project-card p{color:#ccc;font-size:.85rem;margin-bottom:.4rem}
+.project-tech{font-size:.75rem;color:#888;font-family:'Orbitron',monospace;letter-spacing:1px}
+.project-link{float:right;font-size:.75rem;color:#f72585;text-decoration:none;opacity:.7}
+.project-link:hover{opacity:1}
+
+/* Certificates */
+.cert-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;margin-top:1rem}
+.cert-frame{border-radius:8px;padding:.1rem;background:linear-gradient(135deg,#c9a84c,#f5d97e,#a87832);position:relative;cursor:pointer;transition:transform .3s}
+.cert-frame:hover{transform:rotate(0deg) scale(1.05)!important}
+.cert-inner{background:#f8f4e8;border-radius:6px;padding:1rem;text-align:center;min-height:120px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.cert-inner::before{content:'';position:absolute;inset:4px;border:1px solid #c9a84c;border-radius:4px;opacity:.4}
+.cert-img{width:100%;height:80px;object-fit:cover;border-radius:4px;margin-bottom:.5rem;display:none}
+.cert-img.loaded{display:block}
+.cert-placeholder{width:50px;height:50px;margin:0 auto .5rem;background:linear-gradient(135deg,#c9a84c,#f5d97e);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.cert-name{font-size:.78rem;color:#3d2b00;font-weight:700;line-height:1.3;font-family:'Orbitron',monospace}
+.cert-issuer{font-size:.65rem;color:#8b6914;margin-top:.3rem}
+.cert-date{font-size:.6rem;color:#aaa;margin-top:.2rem}
+
+/* Contact */
+.contact-phone-wrap{display:flex;justify-content:center;margin-bottom:1.5rem}
+.phone-mock{width:220px;background:linear-gradient(145deg,#1a1a2e,#16213e);border-radius:35px;padding:1.5rem 1rem;border:2px solid rgba(0,245,212,.3);box-shadow:0 0 40px rgba(0,245,212,.15),inset 0 0 20px rgba(0,0,0,.5);position:relative}
+.phone-notch{width:60px;height:8px;background:#000;border-radius:4px;margin:0 auto .8rem}
+.phone-screen{background:linear-gradient(135deg,#0a0a1a,#1a0a2e);border-radius:20px;padding:1rem;min-height:180px;display:flex;flex-direction:column;gap:.6rem}
+.phone-screen h4{font-family:'Orbitron',monospace;font-size:.65rem;letter-spacing:2px;color:#00f5d4;text-align:center;margin-bottom:.3rem}
+.contact-btn{display:flex;align-items:center;gap:.6rem;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:.5rem .7rem;text-decoration:none;color:#fff;font-size:.8rem;transition:all .3s;cursor:pointer}
+.contact-btn:hover{background:rgba(0,245,212,.15);border-color:#00f5d4;transform:translateX(3px)}
+.contact-btn .icon{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+.phone-home{width:40px;height:4px;background:rgba(255,255,255,.2);border-radius:2px;margin:.8rem auto 0}
+.contact-info{display:flex;flex-direction:column;gap:.7rem;margin-top:1rem}
+
+/* Nav dots */
+#nav-dots{position:fixed;right:20px;top:50%;transform:translateY(-50%);z-index:200;display:flex;flex-direction:column;gap:12px}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.2);cursor:pointer;transition:all .3s;border:1px solid rgba(255,255,255,.2)}
+.dot.active{background:#00f5d4;border-color:#00f5d4;transform:scale(1.4)}
+.dot:hover{background:rgba(0,245,212,.5)}
+.dot-label{position:absolute;right:20px;font-size:.65rem;letter-spacing:1px;color:#00f5d4;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none;font-family:'Orbitron',monospace}
+.dot:hover .dot-label{opacity:1}
+
+/* Admin button */
+#admin-btn{position:fixed;top:20px;right:20px;z-index:300;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.15);color:#888;font-size:.7rem;font-family:'Orbitron',monospace;letter-spacing:2px;padding:.5rem 1rem;border-radius:8px;cursor:pointer;transition:all .3s;text-decoration:none}
+#admin-btn:hover{color:#00f5d4;border-color:#00f5d4}
+
+/* BG gradient per section */
+#bg-overlay{position:fixed;inset:0;z-index:0;transition:background 1.5s ease;pointer-events:none}
+
+/* Responsive */
+@media(max-width:600px){
+  .skills-grid{grid-template-columns:repeat(2,1fr)}
+  .cert-wall{grid-template-columns:repeat(2,1fr)}
+  h1.hero-name{font-size:2rem}
+}
+</style>
+</head>
+<body>
+
+<div id="bg-overlay"></div>
+<div id="canvas-container"><canvas id="three-canvas"></canvas></div>
+
+<nav id="nav-dots"></nav>
+
+<a href="admin.html" id="admin-btn" target="_blank">⚙ ADMIN</a>
+
+<div class="scroll-hint" id="scroll-hint">
+  <div class="scroll-arrow"></div>
+  <span>Scroll to Explore</span>
+</div>
+
+<div id="scroll-container">
+
+  <!-- SECTION 0: HERO HOUSE -->
+  <section class="section" id="sec-0">
+    <div class="section-content" id="content-0">
+      <h1 class="hero-name" id="hero-name">HARSH VARDHAN</h1>
+      <p class="hero-subtitle" id="hero-title">AI Enthusiast · Web Developer · Builder</p>
+      <p style="color:#666;font-size:.9rem;margin-top:1rem;letter-spacing:1px">Scroll to enter my world ↓</p>
+    </div>
+  </section>
+
+  <!-- SECTION 1: ABOUT -->
+  <section class="section" id="sec-1">
+    <div class="section-content" id="content-1">
+      <h2 class="section-title">ABOUT ME</h2>
+      <p id="about-text" style="color:#ccc;line-height:1.8;font-size:1.05rem"></p>
+    </div>
+  </section>
+
+  <!-- SECTION 2: EDUCATION -->
+  <section class="section" id="sec-2">
+    <div class="section-content" id="content-2">
+      <h2 class="section-title">🎓 EDUCATION</h2>
+      <div class="edu-cards" id="edu-cards"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: SKILLS -->
+  <section class="section" id="sec-3">
+    <div class="section-content" id="content-3">
+      <h2 class="section-title">⚡ SKILLS</h2>
+      <div class="skills-grid" id="skills-grid"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: PROJECTS -->
+  <section class="section" id="sec-4">
+    <div class="section-content" id="content-4">
+      <h2 class="section-title">💻 PROJECTS</h2>
+      <div class="projects-list" id="projects-list"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: CERTIFICATES -->
+  <section class="section" id="sec-5">
+    <div class="section-content" id="content-5">
+      <h2 class="section-title">🏆 CERTIFICATES</h2>
+      <div class="cert-wall" id="cert-wall"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 6: CONTACT -->
+  <section class="section" id="sec-6">
+    <div class="section-content" id="content-6">
+      <h2 class="section-title">📱 CONTACT</h2>
+      <div class="contact-phone-wrap">
+        <div class="phone-mock">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <h4>HARSH VARDHAN</h4>
+            <a id="c-linkedin" href="#" class="contact-btn" target="_blank">
+              <span class="icon" style="background:#0077b5">in</span> LinkedIn
+            </a>
+            <a id="c-github" href="#" class="contact-btn" target="_blank">
+              <span class="icon" style="background:#333">⌥</span> GitHub
+            </a>
+            <a id="c-email" href="#" class="contact-btn">
+              <span class="icon" style="background:#ea4335">✉</span> Email
+            </a>
+            <a id="c-whatsapp" href="#" class="contact-btn" target="_blank">
+              <span class="icon" style="background:#25d366">✆</span> WhatsApp
+            </a>
+          </div>
+          <div class="phone-home"></div>
+        </div>
+      </div>
+      <p style="color:#555;font-size:.9rem;letter-spacing:2px">LET'S BUILD SOMETHING AMAZING</p>
+    </div>
+  </section>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="data.js"></script>
+<script>
+// ─── LOAD DATA (localStorage override for admin edits) ─────────────────
+const D = (() => {
+  try { const s = localStorage.getItem('portfolioData'); return s ? JSON.parse(s) : window.PORTFOLIO_DATA; }
+  catch(e) { return window.PORTFOLIO_DATA; }
+})();
+
+// ─── POPULATE DOM ─────────────────────────────────────────────────────
+document.getElementById('hero-name').textContent = D.name;
+document.getElementById('hero-title').textContent = D.title;
+document.getElementById('about-text').textContent = D.about;
+
+// Education
+const eduEl = document.getElementById('edu-cards');
+D.education.forEach(e => {
+  eduEl.innerHTML += `<div class="edu-card"><h3>${e.degree}<span class="score">${e.score}</span></h3><p>${e.school} &nbsp;|&nbsp; ${e.year}</p></div>`;
+});
+
+// Skills
+const skillsEl = document.getElementById('skills-grid');
+D.skills.forEach(s => {
+  skillsEl.innerHTML += `<div class="skill-badge"><div class="skill-name">${s.name}</div><div class="skill-cat">${s.category}</div><div class="skill-bar"><div class="skill-bar-fill" style="width:${s.level}%"></div></div></div>`;
+});
+
+// Projects
+const projEl = document.getElementById('projects-list');
+D.projects.forEach(p => {
+  projEl.innerHTML += `<div class="project-card" onclick="window.open('${p.link}','_blank')"><h3>${p.name} <a class="project-link" href="${p.link}" target="_blank">↗</a></h3><p>${p.desc}</p><span class="project-tech">${p.tech}</span> <span style="float:right;font-size:.7rem;color:#666">${p.date}</span></div>`;
+});
+
+// Certificates
+const certEl = document.getElementById('cert-wall');
+const certAngles = [-3,-1.5,2,-2,1.5,-1,2.5];
+D.certificates.forEach((c, i) => {
+  const hasImg = c.image && c.image.length > 0;
+  certEl.innerHTML += `<div class="cert-frame" style="transform:rotate(${certAngles[i]||0}deg)">
+    <div class="cert-inner">
+      ${hasImg ? `<img class="cert-img loaded" src="${c.image}" alt="${c.name}">` : `<div class="cert-placeholder">🏅</div>`}
+      <div class="cert-name">${c.name}</div>
+      <div class="cert-issuer">${c.issuer}</div>
+      <div class="cert-date">${c.date}</div>
+    </div>
+  </div>`;
+});
+
+// Contact
+document.getElementById('c-linkedin').href = D.linkedin;
+document.getElementById('c-github').href = D.github;
+document.getElementById('c-email').href = `mailto:${D.email}`;
+document.getElementById('c-whatsapp').href = D.whatsapp;
+document.querySelector('#c-email').querySelector('span').insertAdjacentText('afterend',` ${D.email}`);
+
+// ─── NAV DOTS ─────────────────────────────────────────────────────────
+const sections = ['🏠 HOME','👤 ABOUT','🎓 EDUCATION','⚡ SKILLS','💻 PROJECTS','🏆 CERTS','📱 CONTACT'];
+const nav = document.getElementById('nav-dots');
+sections.forEach((label, i) => {
+  const dot = document.createElement('div');
+  dot.className = 'dot' + (i===0?' active':'');
+  dot.title = label;
+  dot.onclick = () => document.getElementById(`sec-${i}`).scrollIntoView({behavior:'smooth'});
+  nav.appendChild(dot);
+});
+
+// ─── THREE.JS SETUP ───────────────────────────────────────────────────
+const canvas = document.getElementById('three-canvas');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 1000);
+camera.position.set(0, 2, 18);
+
+function resize(){
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ─── HELPERS ──────────────────────────────────────────────────────────
+function box(w,h,d,color,x,y,z,rough=.7){
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(w,h,d),
+    new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.1})
+  );
+  m.position.set(x,y,z);
+  m.castShadow=m.receiveShadow=true;
+  scene.add(m); return m;
+}
+function sphere(r,color,x,y,z){
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(r,32,32),
+    new THREE.MeshStandardMaterial({color,roughness:.3,metalness:.6})
+  );
+  m.position.set(x,y,z);
+  m.castShadow=true;
+  scene.add(m); return m;
+}
+function cyl(rt,rb,h,color,x,y,z){
+  const m = new THREE.Mesh(
+    new THREE.CylinderGeometry(rt,rb,h,16),
+    new THREE.MeshStandardMaterial({color,roughness:.5})
+  );
+  m.position.set(x,y,z);
+  m.castShadow=true;
+  scene.add(m); return m;
+}
+function makeText(text,size,color){
+  // Use canvas texture for text
+  const cv = document.createElement('canvas');
+  cv.width=512; cv.height=128;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='rgba(0,0,0,0)';
+  ctx.fillRect(0,0,512,128);
+  ctx.fillStyle=color||'#00f5d4';
+  ctx.font=`bold ${size||40}px Orbitron,monospace`;
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText(text,256,64);
+  const tex=new THREE.CanvasTexture(cv);
+  const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide});
+  const geo=new THREE.PlaneGeometry(4,1);
+  const m=new THREE.Mesh(geo,mat);
+  scene.add(m); return m;
+}
+
+// ─── LIGHTS ───────────────────────────────────────────────────────────
+const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+scene.add(ambient);
+
+const sun = new THREE.DirectionalLight(0xffd9a0, 1.2);
+sun.position.set(5, 10, 5);
+sun.castShadow = true;
+scene.add(sun);
+
+const pointLights = [];
+function addPoint(color, x, y, z, intensity=1.5, dist=20){
+  const l = new THREE.PointLight(color, intensity, dist);
+  l.position.set(x,y,z);
+  scene.add(l);
+  pointLights.push(l);
+  return l;
+}
+
+// ─── SCENE 0: HOUSE EXTERIOR ──────────────────────────────────────────
+const houseGroup = new THREE.Group();
+scene.add(houseGroup);
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(60,60),
+  new THREE.MeshStandardMaterial({color:0x1a3a1a,roughness:.9})
+);
+ground.rotation.x=-Math.PI/2; ground.position.y=-2; ground.receiveShadow=true;
+scene.add(ground);
+
+// House body
+const houseBody = new THREE.Mesh(new THREE.BoxGeometry(8,5,6), new THREE.MeshStandardMaterial({color:0xf5e6d0,roughness:.8}));
+houseBody.position.set(0,0.5,0); houseBody.castShadow=true; houseBody.receiveShadow=true;
+houseGroup.add(houseBody);
+
+// Roof (pyramid style using cone)
+const roof = new THREE.Mesh(new THREE.ConeGeometry(6,3,4), new THREE.MeshStandardMaterial({color:0x8b2020,roughness:.7}));
+roof.position.set(0,4.5,0); roof.rotation.y=Math.PI/4;
+houseGroup.add(roof);
+
+// Door
+const door = new THREE.Mesh(new THREE.BoxGeometry(1.2,2.2,.1), new THREE.MeshStandardMaterial({color:0x5c3a1e,roughness:.6}));
+door.position.set(0,-0.9,3.1);
+houseGroup.add(door);
+// Door knob
+const knob = sphere(.08, 0xffd700, 0.5,-0.9,3.2);
+
+// Windows
+[-2.5,2.5].forEach(x => {
+  const w = new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,.1), new THREE.MeshStandardMaterial({color:0x87ceeb,roughness:.1,metalness:.3,transparent:true,opacity:.7}));
+  w.position.set(x,0.8,3.1); houseGroup.add(w);
+  // Window frame
+  const wf = new THREE.Mesh(new THREE.BoxGeometry(1.7,1.7,.05), new THREE.MeshStandardMaterial({color:0x5c3a1e}));
+  wf.position.set(x,0.8,3.05); houseGroup.add(wf);
+});
+
+// Chimney
+const chimney = new THREE.Mesh(new THREE.BoxGeometry(.8,2,.8), new THREE.MeshStandardMaterial({color:0x8b4513,roughness:.9}));
+chimney.position.set(2,4.5,0); houseGroup.add(chimney);
+
+// Path/walkway
+const path = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.05,6), new THREE.MeshStandardMaterial({color:0xccbbaa,roughness:.9}));
+path.position.set(0,-1.97,6); houseGroup.add(path);
+
+// Trees
+function makeTree(x,z){
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.2,.25,1.5,8), new THREE.MeshStandardMaterial({color:0x5c3a1e}));
+  trunk.position.set(x,-1.25,z); trunk.castShadow=true; scene.add(trunk);
+  const leaves = new THREE.Mesh(new THREE.SphereGeometry(1.2,8,8), new THREE.MeshStandardMaterial({color:0x2d6a2d,roughness:.9}));
+  leaves.position.set(x,0.3,z); leaves.castShadow=true; scene.add(leaves);
+}
+makeTree(-6,4); makeTree(6,4); makeTree(-7,-1); makeTree(7,2);
+
+// Name floating above house
+const nameText = makeText(D.name, 40, '#00f5d4');
+nameText.position.set(0,8,0); nameText.scale.set(3,3,3);
+
+// ─── SCENE 1: ABOUT (Interior living room) ────────────────────────────
+const room1 = new THREE.Group(); room1.position.set(0,0,-15); scene.add(room1);
+// Walls
+const r1wall = new THREE.Mesh(new THREE.BoxGeometry(16,.2,12), new THREE.MeshStandardMaterial({color:0xf0ead6,roughness:.9}));
+r1wall.position.set(0,5,0); room1.add(r1wall); // ceiling
+const r1floor = new THREE.Mesh(new THREE.BoxGeometry(16,.2,12), new THREE.MeshStandardMaterial({color:0x8b6914,roughness:.9}));
+r1floor.position.set(0,-2,0); room1.add(r1floor);
+// Back wall
+const r1back = new THREE.Mesh(new THREE.BoxGeometry(16,8,.2), new THREE.MeshStandardMaterial({color:0xe8dcc8,roughness:.8}));
+r1back.position.set(0,2,-6); room1.add(r1back);
+// Sofa
+const sofa = new THREE.Mesh(new THREE.BoxGeometry(5,1,2), new THREE.MeshStandardMaterial({color:0x4a3728,roughness:.8}));
+sofa.position.set(0,-1,-3); room1.add(sofa);
+const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(5,1.5,.5), new THREE.MeshStandardMaterial({color:0x4a3728,roughness:.8}));
+sofaBack.position.set(0,-0.25,-4); room1.add(sofaBack);
+// Plant
+const plantPot = new THREE.Mesh(new THREE.CylinderGeometry(.4,.5,.8,8), new THREE.MeshStandardMaterial({color:0xc47c2a}));
+plantPot.position.set(-5,-1.6,2); room1.add(plantPot);
+const plant = new THREE.Mesh(new THREE.SphereGeometry(.8,8,8), new THREE.MeshStandardMaterial({color:0x2d6a2d,roughness:.9}));
+plant.position.set(-5,-.4,2); room1.add(plant);
+// "About" glowing panel on wall
+addPoint(0x00f5d4,-5,3,-20,2,15);
+
+// ─── SCENE 2: EDUCATION (Library) ────────────────────────────────────
+const room2 = new THREE.Group(); room2.position.set(0,0,-30); scene.add(room2);
+const r2floor = new THREE.Mesh(new THREE.BoxGeometry(16,.2,12), new THREE.MeshStandardMaterial({color:0x5c3a1e,roughness:.9}));
+r2floor.position.set(0,-2,0); room2.add(r2floor);
+const r2back = new THREE.Mesh(new THREE.BoxGeometry(16,8,.2), new THREE.MeshStandardMaterial({color:0xd4a85a,roughness:.8}));
+r2back.position.set(0,2,-6); room2.add(r2back);
+// Bookshelves
+[-5,0,5].forEach((x,i) => {
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(3,5,.5), new THREE.MeshStandardMaterial({color:0x6b3a2a,roughness:.8}));
+  shelf.position.set(x,0.5,-5.5); room2.add(shelf);
+  // Books
+  const bookColors=[0xc0392b,0x2980b9,0x27ae60,0x8e44ad,0xd35400,0x16a085];
+  for(let j=0;j<6;j++){
+    const book = new THREE.Mesh(new THREE.BoxGeometry(.2,.8,.4), new THREE.MeshStandardMaterial({color:bookColors[j]}));
+    book.position.set(x-0.9+j*0.35, 0.5+Math.random()*0.5, -5.2); room2.add(book);
+  }
+});
+addPoint(0xffd9a0,0,4,-36,2.5,20);
+
+// ─── SCENE 3: SKILLS (Trophy Room) ───────────────────────────────────
+const room3 = new THREE.Group(); room3.position.set(0,0,-45); scene.add(room3);
+const r3floor = new THREE.Mesh(new THREE.BoxGeometry(16,.2,12), new THREE.MeshStandardMaterial({color:0x1a1a2e,roughness:.8}));
+r3floor.position.set(0,-2,0); room3.add(r3floor);
+const r3back = new THREE.Mesh(new THREE.BoxGeometry(16,8,.2), new THREE.MeshStandardMaterial({color:0x16213e,roughness:.9}));
+r3back.position.set(0,2,-6); room3.add(r3back);
+// Trophy shelf
+const trophyShelf = new THREE.Mesh(new THREE.BoxGeometry(14,.2,1), new THREE.MeshStandardMaterial({color:0x5c3a1e,roughness:.7}));
+trophyShelf.position.set(0,0.5,-4); room3.add(trophyShelf);
+// Trophies (cylinders with spheres on top)
+const trophyColors=[0xffd700,0x7b2ff7,0x00f5d4,0xf72585,0xffd700,0x7b2ff7];
+for(let i=0;i<6;i++){
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,.8,8), new THREE.MeshStandardMaterial({color:trophyColors[i],metalness:.8,roughness:.2}));
+  base.position.set(-5+i*2,1.1,-4); room3.add(base);
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(.6,.3,1,8,1,true), new THREE.MeshStandardMaterial({color:trophyColors[i],metalness:.9,roughness:.1}));
+  cup.position.set(-5+i*2,1.9,-4); room3.add(cup);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(.15,8,8), new THREE.MeshStandardMaterial({color:0xffd700,metalness:1,roughness:.0}));
+  top.position.set(-5+i*2,2.5,-4); room3.add(top);
+}
+// Glowing floor grid
+const grid3 = new THREE.GridHelper(14,14,0x7b2ff7,0x1a0a2e);
+grid3.position.set(0,-1.9,0); room3.add(grid3);
+addPoint(0x7b2ff7,0,4,-51,3,20);
+
+// ─── SCENE 4: PROJECTS (Laptop Desk) ──────────────────────────────────
+const room4 = new THREE.Group(); room4.position.set(0,0,-60); scene.add(room4);
+const r4floor = new THREE.Mesh(new THREE.BoxGeometry(16,.2,12), new THREE.MeshStandardMaterial({color:0x1c1c2e,roughness:.8}));
+r4floor.position.set(0,-2,0); room4.add(r4floor);
+// Desk
+const desk4 = new THREE.Mesh(new THREE.BoxGeometry(8,.2,4), new THREE.MeshStandardMaterial({color:0x2d2d2d,roughness:.6}));
+desk4.position.set(0,-0.5,-2); room4.add(desk4);
+// Desk legs
+[[-3.5,-3.5],[-3.5,-.5],[3.5,-3.5],[3.5,-.5]].forEach(([x,z])=>{
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(.2,1.5,.2), new THREE.MeshStandardMaterial({color:0x1a1a1a}));
+  leg.position.set(x,-1.25,z); room4.add(leg);
+});
+// Laptop base
+const lapBase = new THREE.Mesh(new THREE.BoxGeometry(4,.1,3), new THREE.MeshStandardMaterial({color:0x222,metalness:.8,roughness:.2}));
+lapBase.position.set(0,-.35,-1.5); room4.add(lapBase);
+// Laptop screen (open, angled back)
+const lapScreen = new THREE.Mesh(new THREE.BoxGeometry(4,.05,2.5), new THREE.MeshStandardMaterial({color:0x111,metalness:.9,roughness:.1}));
+lapScreen.position.set(0,.7,-2.8); lapScreen.rotation.x=-.5; room4.add(lapScreen);
+// Screen glow
+const screenGlow = new THREE.Mesh(new THREE.BoxGeometry(3.8,2.3,.02), new THREE.MeshStandardMaterial({color:0x00f5d4,emissive:0x00f5d4,emissiveIntensity:.3,transparent:true,opacity:.9}));
+screenGlow.position.set(0,.7,-2.81); screenGlow.rotation.x=-.5; room4.add(screenGlow);
+const lapLight = new THREE.PointLight(0x00f5d4, 2, 8);
+lapLight.position.set(0,2,-3); room4.add(lapLight);
+// Coffee mug
+const mug = new THREE.Mesh(new THREE.CylinderGeometry(.25,.2,.5,16,1,true), new THREE.MeshStandardMaterial({color:0xf72585}));
+mug.position.set(2.5,-.2,-1.5); room4.add(mug);
+addPoint(0xf72585,0,3,-66,2,18);
+
+// ─── SCENE 5: CERTIFICATES (Brick Wall) ──────────────────────────────
+const room5 = new THREE.Group(); room5.position.set(0,0,-75); scene.add(room5);
+const r5floor = new THREE.Mesh(new THREE.BoxGeometry(16,.2,12), new THREE.MeshStandardMaterial({color:0x2a1a0a,roughness:.9}));
+r5floor.position.set(0,-2,0); room5.add(r5floor);
+// Brick wall (procedural)
+const brickMat = new THREE.MeshStandardMaterial({color:0x8b3a2a,roughness:.9});
+const mortarMat = new THREE.MeshStandardMaterial({color:0xc8b89a,roughness:.95});
+for(let row=0;row<8;row++){
+  for(let col=0;col<12;col++){
+    const offset = row%2===0?0:.75;
+    const brick = new THREE.Mesh(new THREE.BoxGeometry(1.4,.6,.3), brickMat);
+    brick.position.set(-7.5+col*1.5+offset, -1.8+row*.7,-5.8); room5.add(brick);
+  }
+}
+// Frames on wall (gold frames)
+const framePositions=[[-4,1.5],[0,1.5],[4,1.5],[-4,-0.5],[0,-0.5],[4,-0.5],[0,2.8]];
+const frameColors=[0xffd700,0xc0c0c0,0xffd700,0xc0c0c0,0xffd700,0xc0c0c0,0xffd700];
+framePositions.forEach(([x,y],i)=>{
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(2.4,1.8,.15), new THREE.MeshStandardMaterial({color:frameColors[i],metalness:.8,roughness:.2}));
+  frame.position.set(x,y,-5.6); room5.add(frame);
+  const cert = new THREE.Mesh(new THREE.BoxGeometry(2,.4,.12), new THREE.MeshStandardMaterial({color:0xf8f4e8,roughness:.9}));
+  cert.position.set(x,y,-5.52); room5.add(cert);
+  const badge = new THREE.Mesh(new THREE.CircleGeometry(.25,16), new THREE.MeshStandardMaterial({color:0xffd700,metalness:.9}));
+  badge.position.set(x,y+.3,-5.51); room5.add(badge);
+});
+addPoint(0xffd700,-2,3,-81,2.5,18);
+addPoint(0xffd700,3,2,-79,2,15);
+
+// ─── SCENE 6: CONTACT (Phone on table) ───────────────────────────────
+const room6 = new THREE.Group(); room6.position.set(0,0,-90); scene.add(room6);
+const r6floor = new THREE.Mesh(new THREE.BoxGeometry(16,.2,12), new THREE.MeshStandardMaterial({color:0x0a0a1a,roughness:.8}));
+r6floor.position.set(0,-2,0); room6.add(r6floor);
+// Table
+const table6 = new THREE.Mesh(new THREE.BoxGeometry(5,.15,3), new THREE.MeshStandardMaterial({color:0x3d2b00,roughness:.7}));
+table6.position.set(0,-.8,-2); room6.add(table6);
+// Table legs
+[[-2,-3.5],[-2,-.5],[2,-3.5],[2,-.5]].forEach(([x,z])=>{
+  const leg=new THREE.Mesh(new THREE.BoxGeometry(.15,1.2,.15), new THREE.MeshStandardMaterial({color:0x2d1e00}));
+  leg.position.set(x,-1.4,z); room6.add(leg);
+});
+// Phone body
+const phone6 = new THREE.Mesh(new THREE.BoxGeometry(1.2,2.4,.12), new THREE.MeshStandardMaterial({color:0x1a1a2e,metalness:.8,roughness:.2}));
+phone6.position.set(0,-.6,-1.8); phone6.rotation.x=-.1; room6.add(phone6);
+// Phone screen
+const phoneScr = new THREE.Mesh(new THREE.BoxGeometry(1.0,2.0,.01), new THREE.MeshStandardMaterial({color:0x0a0a2e,emissive:0x00f5d4,emissiveIntensity:.2}));
+phoneScr.position.set(0,-.6,-1.73); phoneScr.rotation.x=-.1; room6.add(phoneScr);
+const phoneLight6 = new THREE.PointLight(0x00f5d4, 3, 8);
+phoneLight6.position.set(0,0,-1); room6.add(phoneLight6);
+// City lights bokeh (spheres in bg)
+const bokehColors=[0xf72585,0x7b2ff7,0x00f5d4,0xffd700,0xff6b6b];
+for(let i=0;i<20;i++){
+  const bokeh=new THREE.Mesh(new THREE.SphereGeometry(.3+Math.random()*.5,8,8), new THREE.MeshStandardMaterial({color:bokehColors[i%5],emissive:bokehColors[i%5],emissiveIntensity:.5,transparent:true,opacity:.6}));
+  bokeh.position.set((Math.random()-0.5)*14, (Math.random()-0.5)*6, -9); room6.add(bokeh);
+}
+addPoint(0x7b2ff7,0,2,-96,3,15);
+
+// ─── PARTICLE SYSTEM ──────────────────────────────────────────────────
+const particleCount = 300;
+const positions = new Float32Array(particleCount * 3);
+for(let i=0;i<particleCount;i++){
+  positions[i*3]=(Math.random()-0.5)*30;
+  positions[i*3+1]=(Math.random()-0.5)*10;
+  positions[i*3+2]=(Math.random()-0.5)*100-45;
+}
+const partGeo = new THREE.BufferGeometry();
+partGeo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+const partMat = new THREE.PointsMaterial({color:0x00f5d4,size:.08,transparent:true,opacity:.6});
+const particles = new THREE.Points(partGeo, partMat);
+scene.add(particles);
+
+// ─── SCROLL & CAMERA ──────────────────────────────────────────────────
+const bgColors = [
+  'radial-gradient(ellipse at center, #0d1f0d 0%, #0a0a0f 100%)',
+  'radial-gradient(ellipse at center, #1a0d00 0%, #0a0a0f 100%)',
+  'radial-gradient(ellipse at center, #1a1000 0%, #0a0a0f 100%)',
+  'radial-gradient(ellipse at center, #0a001a 0%, #05000f 100%)',
+  'radial-gradient(ellipse at center, #1a000f 0%, #0a0005 100%)',
+  'radial-gradient(ellipse at center, #1a0d00 0%, #0a0500 100%)',
+  'radial-gradient(ellipse at center, #000a1a 0%, #00050f 100%)',
+];
+
+const cameraPositions = [
+  {x:0,y:2,z:18, lx:0,ly:0,lz:0},      // House exterior
+  {x:0,y:1,z:-8, lx:0,ly:0,lz:-15},    // Living room
+  {x:0,y:1,z:-22, lx:0,ly:0,lz:-30},   // Library
+  {x:0,y:1,z:-37, lx:0,ly:0,lz:-45},   // Trophy room
+  {x:0,y:.5,z:-52, lx:0,ly:.5,lz:-60}, // Laptop desk
+  {x:0,y:1,z:-67, lx:0,ly:0,lz:-75},   // Cert wall
+  {x:0,y:.5,z:-82, lx:0,ly:0,lz:-90},  // Phone table
+];
+
+let currentSection=0, targetSection=0;
+let camX=0,camY=2,camZ=18,lkX=0,lkY=0,lkZ=0;
+let scrollY=0;
+
+const totalSections = 7;
+const sectionHeight = innerHeight;
+
+window.addEventListener('scroll', () => {
+  scrollY = window.scrollY;
+  targetSection = Math.min(Math.floor(scrollY / sectionHeight), totalSections-1);
+  document.getElementById('scroll-hint').style.opacity = scrollY > 50 ? '0' : '1';
+});
+
+// Intersection observer for section reveal
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      const idx = parseInt(e.target.id.replace('sec-',''));
+      const content = document.getElementById(`content-${idx}`);
+      if(content){
+        setTimeout(()=>content.classList.add('visible'),200);
+      }
+      document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===idx));
+      document.getElementById('bg-overlay').style.background = bgColors[idx] || bgColors[0];
+      currentSection = idx;
+    }
+  });
+},{threshold:.4});
+
+document.querySelectorAll('.section').forEach(s=>observer.observe(s));
+
+// ─── ANIMATION LOOP ───────────────────────────────────────────────────
+let t=0;
+const lerp=(a,b,f)=>a+(b-a)*f;
+
+function animate(){
+  requestAnimationFrame(animate);
+  t+=0.01;
+
+  // Smooth camera to target section
+  const cp = cameraPositions[targetSection] || cameraPositions[0];
+  camX = lerp(camX, cp.x, 0.04);
+  camY = lerp(camY, cp.y, 0.04);
+  camZ = lerp(camZ, cp.z, 0.04);
+  lkX = lerp(lkX, cp.lx, 0.04);
+  lkY = lerp(lkY, cp.ly, 0.04);
+  lkZ = lerp(lkZ, cp.lz, 0.04);
+
+  // Add subtle sway
+  camera.position.set(camX + Math.sin(t*.3)*.15, camY + Math.sin(t*.2)*.1, camZ);
+  camera.lookAt(lkX, lkY, lkZ);
+
+  // Animate house elements
+  if(nameText) nameText.position.y = 8 + Math.sin(t*.5)*.2;
+  knob.position.y = -0.9 + Math.sin(t)*.02;
+
+  // Rotate trophies
+  room3.children.forEach((c,i)=>{ if(i>4) c.rotation.y=t*.5; });
+
+  // Laptop screen pulse
+  if(screenGlow.material) screenGlow.material.emissiveIntensity = 0.2+Math.sin(t*2)*.1;
+
+  // Phone light pulse
+  if(phoneLight6) phoneLight6.intensity = 2.5+Math.sin(t*1.5)*.5;
+
+  // Particle drift
+  particles.rotation.y = t*.02;
+  particles.rotation.x = Math.sin(t*.1)*.02;
+
+  // Bokeh animate in room6
+  room6.children.forEach((c,i)=>{
+    if(i>10) c.position.y += Math.sin(t+i)*.003;
+  });
+
+  renderer.render(scene,camera);
+}
+animate();
+
+// ─── KEYBOARD NAV ─────────────────────────────────────────────────────
+window.addEventListener('keydown', e=>{
+  if(e.key==='ArrowDown'||e.key==='PageDown'){
+    const next = Math.min(currentSection+1, totalSections-1);
+    document.getElementById(`sec-${next}`).scrollIntoView({behavior:'smooth'});
+  }
+  if(e.key==='ArrowUp'||e.key==='PageUp'){
+    const prev = Math.max(currentSection-1, 0);
+    document.getElementById(`sec-${prev}`).scrollIntoView({behavior:'smooth'});
+  }
+});
+</script>
+</body>
+</html>

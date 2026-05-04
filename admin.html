@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Panel — Harsh Vardhan Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#05050f;color:#ddd;font-family:'Rajdhani',sans-serif;min-height:100vh}
+.admin-header{background:linear-gradient(135deg,#0a0a1e,#1a0a2e);padding:1.5rem 2rem;border-bottom:1px solid rgba(0,245,212,.2);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.admin-header h1{font-family:'Orbitron',monospace;font-size:1.4rem;color:#00f5d4;letter-spacing:3px}
+.back-btn{background:rgba(0,245,212,.1);border:1px solid #00f5d4;color:#00f5d4;padding:.5rem 1.2rem;border-radius:8px;cursor:pointer;font-family:'Orbitron',monospace;font-size:.75rem;text-decoration:none;letter-spacing:2px;transition:all .3s}
+.back-btn:hover{background:#00f5d4;color:#000}
+.save-btn{background:linear-gradient(135deg,#7b2ff7,#f72585);border:none;color:#fff;padding:.6rem 1.5rem;border-radius:8px;cursor:pointer;font-family:'Orbitron',monospace;font-size:.8rem;letter-spacing:2px;transition:all .3s}
+.save-btn:hover{opacity:.85;transform:scale(1.03)}
+.admin-body{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 72px)}
+.sidebar{background:#0a0a1a;border-right:1px solid rgba(255,255,255,.07);padding:1.5rem 0}
+.sidebar-item{padding:.8rem 1.5rem;cursor:pointer;font-size:.9rem;letter-spacing:1px;color:#888;transition:all .3s;border-left:3px solid transparent}
+.sidebar-item.active,.sidebar-item:hover{color:#00f5d4;border-left-color:#00f5d4;background:rgba(0,245,212,.05)}
+.content{padding:2rem;overflow-y:auto}
+.tab{display:none}.tab.active{display:block}
+.card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem}
+.card h3{font-family:'Orbitron',monospace;font-size:.9rem;color:#00f5d4;letter-spacing:2px;margin-bottom:1rem}
+.form-group{margin-bottom:1rem}
+.form-group label{display:block;font-size:.8rem;color:#888;letter-spacing:1px;margin-bottom:.4rem;text-transform:uppercase}
+.form-group input,.form-group textarea{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:.7rem 1rem;color:#fff;font-family:'Rajdhani',sans-serif;font-size:.95rem;outline:none;transition:border-color .3s}
+.form-group input:focus,.form-group textarea:focus{border-color:#00f5d4}
+.form-group textarea{min-height:80px;resize:vertical}
+.list-item{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:1rem;margin-bottom:.8rem;position:relative}
+.list-item .delete-btn{position:absolute;top:.7rem;right:.7rem;background:rgba(247,37,133,.2);border:1px solid rgba(247,37,133,.4);color:#f72585;padding:.3rem .7rem;border-radius:6px;cursor:pointer;font-size:.7rem;transition:all .3s}
+.list-item .delete-btn:hover{background:#f72585;color:#fff}
+.add-btn{background:rgba(0,245,212,.1);border:1px solid rgba(0,245,212,.3);color:#00f5d4;padding:.6rem 1.2rem;border-radius:8px;cursor:pointer;font-family:'Orbitron',monospace;font-size:.75rem;letter-spacing:2px;transition:all .3s;width:100%;margin-top:.5rem}
+.add-btn:hover{background:rgba(0,245,212,.2);border-color:#00f5d4}
+.status{position:fixed;bottom:20px;right:20px;background:linear-gradient(135deg,#7b2ff7,#00f5d4);color:#fff;padding:.8rem 1.5rem;border-radius:10px;font-family:'Orbitron',monospace;font-size:.8rem;letter-spacing:2px;transform:translateY(100px);transition:transform .4s;z-index:999}
+.status.show{transform:translateY(0)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.cert-preview{width:60px;height:60px;object-fit:cover;border-radius:6px;margin-top:.5rem;border:1px solid rgba(255,215,0,.3)}
+@media(max-width:700px){.admin-body{grid-template-columns:1fr}.sidebar{display:flex;overflow-x:auto;padding:.5rem;border-right:none;border-bottom:1px solid rgba(255,255,255,.07)}.sidebar-item{border-left:none;border-bottom:3px solid transparent;white-space:nowrap}.sidebar-item.active,.sidebar-item:hover{border-bottom-color:#00f5d4;border-left:none}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="admin-header">
+  <h1>⚙ ADMIN PANEL</h1>
+  <div style="display:flex;gap:1rem;align-items:center">
+    <button class="save-btn" onclick="saveAll()">💾 SAVE & APPLY</button>
+    <a href="index.html" class="back-btn">← PORTFOLIO</a>
+  </div>
+</div>
+
+<div class="admin-body">
+  <div class="sidebar">
+    <div class="sidebar-item active" onclick="showTab('basic')">👤 Basic Info</div>
+    <div class="sidebar-item" onclick="showTab('education')">🎓 Education</div>
+    <div class="sidebar-item" onclick="showTab('skills')">⚡ Skills</div>
+    <div class="sidebar-item" onclick="showTab('projects')">💻 Projects</div>
+    <div class="sidebar-item" onclick="showTab('certs')">🏆 Certificates</div>
+    <div class="sidebar-item" onclick="showTab('contact')">📱 Contact</div>
+  </div>
+
+  <div class="content">
+
+    <!-- BASIC INFO -->
+    <div class="tab active" id="tab-basic">
+      <div class="card">
+        <h3>BASIC INFO</h3>
+        <div class="form-group"><label>Full Name</label><input id="f-name" type="text"></div>
+        <div class="form-group"><label>Title / Tagline</label><input id="f-title" type="text"></div>
+        <div class="form-group"><label>About Me</label><textarea id="f-about"></textarea></div>
+      </div>
+    </div>
+
+    <!-- EDUCATION -->
+    <div class="tab" id="tab-education">
+      <div id="edu-list"></div>
+      <button class="add-btn" onclick="addEdu()">+ ADD EDUCATION</button>
+    </div>
+
+    <!-- SKILLS -->
+    <div class="tab" id="tab-skills">
+      <div id="skills-list"></div>
+      <button class="add-btn" onclick="addSkill()">+ ADD SKILL</button>
+    </div>
+
+    <!-- PROJECTS -->
+    <div class="tab" id="tab-projects">
+      <div id="proj-list"></div>
+      <button class="add-btn" onclick="addProj()">+ ADD PROJECT</button>
+    </div>
+
+    <!-- CERTIFICATES -->
+    <div class="tab" id="tab-certs">
+      <p style="color:#888;font-size:.85rem;margin-bottom:1rem;line-height:1.6">
+        ℹ️ Certificate images: Upload your certificate image somewhere (Google Drive, ImgBB, etc), get the direct image URL and paste it below. Leave blank for default medal icon.
+      </p>
+      <div id="cert-list"></div>
+      <button class="add-btn" onclick="addCert()">+ ADD CERTIFICATE</button>
+    </div>
+
+    <!-- CONTACT -->
+    <div class="tab" id="tab-contact">
+      <div class="card">
+        <h3>CONTACT DETAILS</h3>
+        <div class="grid2">
+          <div class="form-group"><label>Email</label><input id="f-email" type="email"></div>
+          <div class="form-group"><label>Phone</label><input id="f-phone" type="text"></div>
+          <div class="form-group"><label>LinkedIn URL</label><input id="f-linkedin" type="url"></div>
+          <div class="form-group"><label>GitHub URL</label><input id="f-github" type="url"></div>
+          <div class="form-group"><label>WhatsApp URL</label><input id="f-whatsapp" type="url"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="status" id="status-msg">✅ SAVED SUCCESSFULLY!</div>
+
+<script src="data.js"></script>
+<script>
+// Load data
+let D = (() => {
+  try { const s = localStorage.getItem('portfolioData'); return s ? JSON.parse(s) : JSON.parse(JSON.stringify(window.PORTFOLIO_DATA)); }
+  catch(e) { return JSON.parse(JSON.stringify(window.PORTFOLIO_DATA)); }
+})();
+
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(s=>s.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+  renderTab(name);
+}
+
+function renderTab(name){
+  if(name==='basic') renderBasic();
+  if(name==='education') renderEdu();
+  if(name==='skills') renderSkills();
+  if(name==='projects') renderProjs();
+  if(name==='certs') renderCerts();
+  if(name==='contact') renderContact();
+}
+
+function renderBasic(){
+  document.getElementById('f-name').value=D.name||'';
+  document.getElementById('f-title').value=D.title||'';
+  document.getElementById('f-about').value=D.about||'';
+}
+
+function renderEdu(){
+  const el=document.getElementById('edu-list'); el.innerHTML='';
+  D.education.forEach((e,i)=>{
+    el.innerHTML+=`<div class="list-item">
+      <button class="delete-btn" onclick="D.education.splice(${i},1);renderEdu()">✕ DELETE</button>
+      <div class="grid2">
+        <div class="form-group"><label>Degree</label><input value="${e.degree||''}" oninput="D.education[${i}].degree=this.value"></div>
+        <div class="form-group"><label>School</label><input value="${e.school||''}" oninput="D.education[${i}].school=this.value"></div>
+        <div class="form-group"><label>Year</label><input value="${e.year||''}" oninput="D.education[${i}].year=this.value"></div>
+        <div class="form-group"><label>Score/CGPA</label><input value="${e.score||''}" oninput="D.education[${i}].score=this.value"></div>
+      </div>
+    </div>`;
+  });
+}
+
+function addEdu(){D.education.push({degree:'',school:'',year:'',score:''});renderEdu();}
+
+function renderSkills(){
+  const el=document.getElementById('skills-list'); el.innerHTML='';
+  D.skills.forEach((s,i)=>{
+    el.innerHTML+=`<div class="list-item">
+      <button class="delete-btn" onclick="D.skills.splice(${i},1);renderSkills()">✕ DELETE</button>
+      <div class="grid2">
+        <div class="form-group"><label>Skill Name</label><input value="${s.name||''}" oninput="D.skills[${i}].name=this.value"></div>
+        <div class="form-group"><label>Category</label><input value="${s.category||''}" oninput="D.skills[${i}].category=this.value"></div>
+        <div class="form-group"><label>Level (0-100)</label><input type="number" min="0" max="100" value="${s.level||50}" oninput="D.skills[${i}].level=+this.value"></div>
+      </div>
+    </div>`;
+  });
+}
+
+function addSkill(){D.skills.push({name:'',category:'',level:70});renderSkills();}
+
+function renderProjs(){
+  const el=document.getElementById('proj-list'); el.innerHTML='';
+  D.projects.forEach((p,i)=>{
+    el.innerHTML+=`<div class="list-item">
+      <button class="delete-btn" onclick="D.projects.splice(${i},1);renderProjs()">✕ DELETE</button>
+      <div class="form-group"><label>Project Name</label><input value="${p.name||''}" oninput="D.projects[${i}].name=this.value"></div>
+      <div class="form-group"><label>Description</label><textarea oninput="D.projects[${i}].desc=this.value">${p.desc||''}</textarea></div>
+      <div class="grid2">
+        <div class="form-group"><label>Tech Stack</label><input value="${p.tech||''}" oninput="D.projects[${i}].tech=this.value"></div>
+        <div class="form-group"><label>Date</label><input value="${p.date||''}" oninput="D.projects[${i}].date=this.value"></div>
+        <div class="form-group"><label>GitHub/Live Link</label><input value="${p.link||''}" oninput="D.projects[${i}].link=this.value"></div>
+      </div>
+    </div>`;
+  });
+}
+
+function addProj(){D.projects.push({name:'',desc:'',tech:'',date:'',link:''});renderProjs();}
+
+function renderCerts(){
+  const el=document.getElementById('cert-list'); el.innerHTML='';
+  D.certificates.forEach((c,i)=>{
+    el.innerHTML+=`<div class="list-item">
+      <button class="delete-btn" onclick="D.certificates.splice(${i},1);renderCerts()">✕ DELETE</button>
+      <div class="form-group"><label>Certificate Name</label><input value="${c.name||''}" oninput="D.certificates[${i}].name=this.value"></div>
+      <div class="grid2">
+        <div class="form-group"><label>Issuer / Organization</label><input value="${c.issuer||''}" oninput="D.certificates[${i}].issuer=this.value"></div>
+        <div class="form-group"><label>Date</label><input value="${c.date||''}" oninput="D.certificates[${i}].date=this.value"></div>
+      </div>
+      <div class="form-group"><label>Certificate Image URL (optional)</label><input value="${c.image||''}" placeholder="https://i.imgur.com/yourimage.jpg" oninput="D.certificates[${i}].image=this.value;updateCertPreview(${i},this.value)"></div>
+      <div id="cert-prev-${i}">${c.image?`<img src="${c.image}" class="cert-preview" onerror="this.style.display='none'">`:''}</div>
+    </div>`;
+  });
+}
+
+function updateCertPreview(i, url){
+  const el=document.getElementById(`cert-prev-${i}`);
+  el.innerHTML=url?`<img src="${url}" class="cert-preview" onerror="this.style.display='none'">` : '';
+}
+
+function addCert(){D.certificates.push({name:'',issuer:'',date:'',image:''});renderCerts();}
+
+function renderContact(){
+  document.getElementById('f-email').value=D.email||'';
+  document.getElementById('f-phone').value=D.phone||'';
+  document.getElementById('f-linkedin').value=D.linkedin||'';
+  document.getElementById('f-github').value=D.github||'';
+  document.getElementById('f-whatsapp').value=D.whatsapp||'';
+}
+
+function collectBasic(){
+  D.name=document.getElementById('f-name').value;
+  D.title=document.getElementById('f-title').value;
+  D.about=document.getElementById('f-about').value;
+}
+
+function collectContact(){
+  D.email=document.getElementById('f-email').value;
+  D.phone=document.getElementById('f-phone').value;
+  D.linkedin=document.getElementById('f-linkedin').value;
+  D.github=document.getElementById('f-github').value;
+  D.whatsapp=document.getElementById('f-whatsapp').value;
+}
+
+function saveAll(){
+  collectBasic();
+  collectContact();
+  localStorage.setItem('portfolioData', JSON.stringify(D));
+  const msg=document.getElementById('status-msg');
+  msg.classList.add('show');
+  setTimeout(()=>msg.classList.remove('show'),3000);
+}
+
+// Init
+renderBasic();
+renderContact();
+</script>
+</body>
+</html>
